@@ -1,0 +1,15 @@
+package com.champsoft.fooddeliveryplatform.modules.customers.api.dto;
+
+import java.util.UUID;
+
+public record CustomerResponse(
+        UUID id,
+        String name,
+        String email,
+        String phone,
+        String street,
+        String city,
+        String province,
+        String postalCode
+) {
+}
