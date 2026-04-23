@@ -80,3 +80,35 @@ INSERT INTO drivers (id, name, phone, status) VALUES
 ('55555555-5555-5555-5555-555555555551', 'Diane Courier', '514-555-2001', 'AVAILABLE'),
 ('55555555-5555-5555-5555-555555555552', 'Ethan Rider', '514-555-2002', 'AVAILABLE'),
 ('55555555-5555-5555-5555-555555555553', 'Farah Express', '514-555-2003', 'OFFLINE');
+
+INSERT INTO orders (
+    id,
+    customer_id,
+    restaurant_id,
+    driver_id,
+    status,
+    total_price,
+    street,
+    city,
+    province,
+    postal_code,
+    payment_method,
+    payment_last_four_digits
+) VALUES (
+    '66666666-6666-6666-6666-666666666666',
+    '11111111-1111-1111-1111-111111111111',
+    '33333333-3333-3333-3333-333333333333',
+    '55555555-5555-5555-5555-555555555551',
+    'ASSIGNED',
+    36.48,
+    '123 Maple St',
+    'Montreal',
+    'Quebec',
+    'H1A1A1',
+    'VISA',
+    '4242'
+);
+
+INSERT INTO order_items (id, order_id, menu_item_id, quantity, price) VALUES
+('77777777-7777-7777-7777-777777777771', '66666666-6666-6666-6666-666666666666', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1', 1, 18.99),
+('77777777-7777-7777-7777-777777777772', '66666666-6666-6666-6666-666666666666', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2', 1, 17.49);

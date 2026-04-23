@@ -1,9 +1,10 @@
 package com.champsoft.fooddeliveryplatform.modules.drivers.application.service;
 
+import com.champsoft.fooddeliveryplatform.modules.drivers.application.exception.DriverConflictException;
+import com.champsoft.fooddeliveryplatform.modules.drivers.application.exception.DriverNotFoundException;
 import com.champsoft.fooddeliveryplatform.modules.drivers.application.port.out.DriverRepositoryPort;
 import com.champsoft.fooddeliveryplatform.modules.drivers.domain.model.Driver;
 import com.champsoft.fooddeliveryplatform.modules.drivers.domain.model.DriverStatus;
-import com.champsoft.fooddeliveryplatform.shared.web.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +33,7 @@ public class DriverCrudService {
     @Transactional(readOnly = true)
     public Driver getById(UUID id) {
         return driverRepositoryPort.findById(id)
-                .orElseThrow(() -> new NotFoundException("Driver not found: " + id));
+                .orElseThrow(() -> new DriverNotFoundException("Driver not found: " + id));
     }
 
     public Driver update(UUID id, String name, String phone, DriverStatus status) {
@@ -48,8 +49,12 @@ public class DriverCrudService {
 
     public Driver assignAvailableDriver() {
         Driver driver = driverRepositoryPort.findFirstByStatus(DriverStatus.AVAILABLE)
-                .orElseThrow(() -> new IllegalStateException("No available driver could be assigned"));
-        driver.assignToOrder();
+                .orElseThrow(() -> new DriverConflictException("No available driver could be assigned"));
+        try {
+            driver.assignToOrder();
+        } catch (IllegalStateException exception) {
+            throw new DriverConflictException(exception.getMessage());
+        }
         return driverRepositoryPort.save(driver);
     }
 

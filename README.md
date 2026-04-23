@@ -1,6 +1,6 @@
 # Food Delivery Platform
 
-Food Delivery Platform is a DDD modular monolith built with Spring Boot 4, Java 17, Gradle, Flyway, H2, Swagger, and Spring HATEOAS.
+Food Delivery Platform is a DDD modular monolith built with Spring Boot 4, Java 17, Gradle, Flyway, H2, PostgreSQL, Swagger, and Spring HATEOAS.
 
 ## Bounded Contexts
 
@@ -25,6 +25,7 @@ Cross-cutting concerns live under `shared`.
 Requirements:
 
 - Java 17
+- Docker Desktop optional for containerized run
 
 Commands:
 
@@ -43,6 +44,21 @@ H2 settings:
 - JDBC URL: `jdbc:h2:mem:food_delivery_platform`
 - Username: `sa`
 - Password: empty
+
+## Docker
+
+Build and run:
+
+```powershell
+docker compose up --build
+```
+
+Containers:
+
+- `food-delivery-postgres`
+- `food-delivery-app`
+
+The Docker deployment uses PostgreSQL and the same Flyway migration to create the schema and seed data.
 
 ## Sample Seed Data
 

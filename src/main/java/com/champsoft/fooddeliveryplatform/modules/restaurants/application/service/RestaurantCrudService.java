@@ -1,12 +1,13 @@
 package com.champsoft.fooddeliveryplatform.modules.restaurants.application.service;
 
 import com.champsoft.fooddeliveryplatform.modules.restaurants.api.dto.MenuItemRequest;
+import com.champsoft.fooddeliveryplatform.modules.restaurants.application.exception.RestaurantConflictException;
+import com.champsoft.fooddeliveryplatform.modules.restaurants.application.exception.RestaurantNotFoundException;
 import com.champsoft.fooddeliveryplatform.modules.restaurants.application.port.out.RestaurantRepositoryPort;
 import com.champsoft.fooddeliveryplatform.modules.restaurants.domain.model.MenuItem;
 import com.champsoft.fooddeliveryplatform.modules.restaurants.domain.model.Price;
 import com.champsoft.fooddeliveryplatform.modules.restaurants.domain.model.Restaurant;
 import com.champsoft.fooddeliveryplatform.modules.restaurants.domain.model.RestaurantAddress;
-import com.champsoft.fooddeliveryplatform.shared.web.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +42,7 @@ public class RestaurantCrudService {
     @Transactional(readOnly = true)
     public Restaurant getById(UUID id) {
         return restaurantRepositoryPort.findById(id)
-                .orElseThrow(() -> new NotFoundException("Restaurant not found: " + id));
+                .orElseThrow(() -> new RestaurantNotFoundException("Restaurant not found: " + id));
     }
 
     public Restaurant update(UUID id, String name, String street, String city, String province, String postalCode, boolean open, List<MenuItemRequest> menuItems) {
@@ -58,7 +59,11 @@ public class RestaurantCrudService {
     @Transactional(readOnly = true)
     public Restaurant requireOrderable(UUID restaurantId, List<UUID> menuItemIds) {
         Restaurant restaurant = getById(restaurantId);
-        menuItemIds.forEach(restaurant::requireAvailableMenuItem);
+        try {
+            menuItemIds.forEach(restaurant::requireAvailableMenuItem);
+        } catch (IllegalStateException exception) {
+            throw new RestaurantConflictException(exception.getMessage());
+        }
         return restaurant;
     }
 

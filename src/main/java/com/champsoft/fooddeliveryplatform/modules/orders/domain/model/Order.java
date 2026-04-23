@@ -29,7 +29,10 @@ public class Order {
         this.status = status == null ? OrderStatus.CREATED : status;
         this.deliveryAddress = deliveryAddress;
         this.paymentInfo = paymentInfo;
-        replaceItems(items);
+        if (items == null || items.isEmpty()) {
+            throw new IllegalArgumentException("Order must contain at least one item");
+        }
+        this.items.addAll(items);
         this.totalPrice = totalPrice == null ? calculateTotal() : totalPrice;
     }
 

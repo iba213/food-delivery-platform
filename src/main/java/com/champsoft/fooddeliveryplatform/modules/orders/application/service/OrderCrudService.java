@@ -1,6 +1,8 @@
 package com.champsoft.fooddeliveryplatform.modules.orders.application.service;
 
 import com.champsoft.fooddeliveryplatform.modules.orders.api.dto.OrderItemRequest;
+import com.champsoft.fooddeliveryplatform.modules.orders.application.exception.OrderConflictException;
+import com.champsoft.fooddeliveryplatform.modules.orders.application.exception.OrderNotFoundException;
 import com.champsoft.fooddeliveryplatform.modules.orders.application.port.out.CustomerLookupPort;
 import com.champsoft.fooddeliveryplatform.modules.orders.application.port.out.DriverAssignmentPort;
 import com.champsoft.fooddeliveryplatform.modules.orders.application.port.out.OrderRepositoryPort;
@@ -10,7 +12,6 @@ import com.champsoft.fooddeliveryplatform.modules.orders.domain.model.Order;
 import com.champsoft.fooddeliveryplatform.modules.orders.domain.model.OrderItem;
 import com.champsoft.fooddeliveryplatform.modules.orders.domain.model.OrderStatus;
 import com.champsoft.fooddeliveryplatform.modules.orders.domain.model.PaymentInfo;
-import com.champsoft.fooddeliveryplatform.shared.web.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,7 +71,7 @@ public class OrderCrudService {
     @Transactional(readOnly = true)
     public Order getById(UUID id) {
         return orderRepositoryPort.findById(id)
-                .orElseThrow(() -> new NotFoundException("Order not found: " + id));
+                .orElseThrow(() -> new OrderNotFoundException("Order not found: " + id));
     }
 
     public Order update(UUID id, String street, String city, String province, String postalCode,
@@ -80,24 +81,36 @@ public class OrderCrudService {
                 order.getRestaurantId(),
                 itemRequests.stream().map(OrderItemRequest::menuItemId).toList()
         );
-        order.updateDetails(
-                new DeliveryAddress(street, city, province, postalCode),
-                new PaymentInfo(paymentMethod, paymentLastFourDigits),
-                toOrderItems(itemRequests, restaurant)
-        );
+        try {
+            order.updateDetails(
+                    new DeliveryAddress(street, city, province, postalCode),
+                    new PaymentInfo(paymentMethod, paymentLastFourDigits),
+                    toOrderItems(itemRequests, restaurant)
+            );
+        } catch (IllegalStateException exception) {
+            throw new OrderConflictException(exception.getMessage());
+        }
         return orderRepositoryPort.save(order);
     }
 
     public Order deliver(UUID id) {
         Order order = getById(id);
-        order.markDelivered();
+        try {
+            order.markDelivered();
+        } catch (IllegalStateException exception) {
+            throw new OrderConflictException(exception.getMessage());
+        }
         driverAssignmentPort.markAvailable(order.getDriverId());
         return orderRepositoryPort.save(order);
     }
 
     public Order cancel(UUID id) {
         Order order = getById(id);
-        order.cancel();
+        try {
+            order.cancel();
+        } catch (IllegalStateException exception) {
+            throw new OrderConflictException(exception.getMessage());
+        }
         if (order.getDriverId() != null) {
             driverAssignmentPort.markAvailable(order.getDriverId());
         }
@@ -120,7 +133,7 @@ public class OrderCrudService {
                 .map(request -> {
                     RestaurantLookupPort.MenuItemSummary menuItem = menuItemMap.get(request.menuItemId());
                     if (menuItem == null) {
-                        throw new IllegalArgumentException("Menu item does not belong to restaurant: " + request.menuItemId());
+                        throw new OrderConflictException("Menu item does not belong to restaurant: " + request.menuItemId());
                     }
                     return new OrderItem(
                             request.id() == null ? UUID.randomUUID() : request.id(),
